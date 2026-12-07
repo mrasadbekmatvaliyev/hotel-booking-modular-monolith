@@ -1,0 +1,451 @@
+<mxfile host="app.diagrams.net" modified="2026-12-07T12:40:00.000Z" version="24.7.0">
+  <diagram id="use-cases" name="Use cases">
+    <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1200" pageHeight="800">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="2" value="Hotel Booking System (v1: 1 room, 1 night, max 1 guest)" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;fontStyle=1;fillColor=#f5f5f5;strokeColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="240" y="40" width="520" height="500" as="geometry" />
+        </mxCell>
+        <mxCell id="3" value="Guest" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;" vertex="1" parent="1">
+          <mxGeometry x="60" y="170" width="60" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="4" value="Staff" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;" vertex="1" parent="1">
+          <mxGeometry x="60" y="380" width="60" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="5" value="Notification&#10;Service" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;" vertex="1" parent="1">
+          <mxGeometry x="860" y="220" width="90" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="6" value="Search Available Rooms" style="ellipse;whiteSpace=wrap;html=1;" vertex="1" parent="2">
+          <mxGeometry x="370" y="100" width="240" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="7" value="Book Room (e.g. R101)" style="ellipse;whiteSpace=wrap;html=1;" vertex="1" parent="2">
+          <mxGeometry x="370" y="200" width="240" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="8" value="View Booking" style="ellipse;whiteSpace=wrap;html=1;" vertex="1" parent="2">
+          <mxGeometry x="370" y="310" width="240" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="9" value="Cancel Booking" style="ellipse;whiteSpace=wrap;html=1;" vertex="1" parent="2">
+          <mxGeometry x="370" y="420" width="240" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="10" value="" style="endArrow=none;html=1;" edge="1" parent="1" source="3" target="6">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="11" value="" style="endArrow=none;html=1;" edge="1" parent="1" source="3" target="7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="12" value="" style="endArrow=none;html=1;" edge="1" parent="1" source="3" target="8">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="13" value="" style="endArrow=none;html=1;" edge="1" parent="1" source="3" target="9">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="14" value="" style="endArrow=none;html=1;" edge="1" parent="1" source="4" target="6">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="15" value="" style="endArrow=none;html=1;" edge="1" parent="1" source="4" target="8">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="16" value="" style="endArrow=none;html=1;" edge="1" parent="1" source="4" target="9">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="17" value="send confirmation" style="dashed=1;endArrow=open;html=1;" edge="1" parent="1" source="7" target="5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="classes-before" name="Classes">
+    <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1200" pageHeight="800">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="2" value="&amp;lt;&amp;lt;enum&amp;gt;&amp;gt;&#10;RoomType&#10;---&#10;STANDARD&#10;DELUXE" style="rounded=0;whiteSpace=wrap;html=1;align=left;spacingLeft=8;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
+          <mxGeometry x="40" y="40" width="180" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="3" value="Room&#10;---&#10;+ room_id: str&#10;+ room_type: RoomType&#10;+ max_guests: int = 1" style="rounded=0;whiteSpace=wrap;html=1;align=left;spacingLeft=8;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="40" y="210" width="210" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="4" value="&amp;lt;&amp;lt;enum&amp;gt;&amp;gt;&#10;ReservationStatus&#10;---&#10;CONFIRMED&#10;CANCELLED" style="rounded=0;whiteSpace=wrap;html=1;align=left;spacingLeft=8;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
+          <mxGeometry x="40" y="390" width="200" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="5" value="Reservation&#10;---&#10;+ reservation_id: str&#10;+ room_id: str&#10;+ night: str&#10;+ guest_name: str&#10;+ status: ReservationStatus" style="rounded=0;whiteSpace=wrap;html=1;align=left;spacingLeft=8;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="330" y="360" width="240" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="6" value="BookingService&#10;(P03 tightly coupled)&#10;---&#10;- store: ReservationStore&#10;- email_sender: EmailSender&#10;- lock: threading.Lock&#10;---&#10;+ search_available(night)&#10;+ book(room_id, night, guest, count)&#10;+ view_booking(res_id)&#10;+ cancel(res_id)" style="rounded=0;whiteSpace=wrap;html=1;align=left;spacingLeft=8;fillColor=#f8cecc;strokeColor=#b85450;" vertex="1" parent="1">
+          <mxGeometry x="330" y="60" width="280" height="190" as="geometry" />
+        </mxCell>
+        <mxCell id="7" value="ReservationStore&#10;---&#10;- rooms: dict[str, Room]&#10;- reservations: dict[str, Reservation]&#10;---&#10;+ get_room(room_id)&#10;+ list_rooms()&#10;+ has_active_booking(room_id, night)&#10;+ save(reservation)&#10;+ get(res_id)" style="rounded=0;whiteSpace=wrap;html=1;align=left;spacingLeft=8;fillColor=#e1d5e7;strokeColor=#9673a6;" vertex="1" parent="1">
+          <mxGeometry x="710" y="40" width="280" height="170" as="geometry" />
+        </mxCell>
+        <mxCell id="8" value="EmailSender&#10;---&#10;+ sent_messages: list[str]&#10;---&#10;+ send_confirmation(reservation)" style="rounded=0;whiteSpace=wrap;html=1;align=left;spacingLeft=8;fillColor=#e1d5e7;strokeColor=#9673a6;" vertex="1" parent="1">
+          <mxGeometry x="710" y="280" width="270" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="9" value="BookingResult&#10;---&#10;+ status: str&#10;+ reservation: Reservation | None&#10;+ message: str" style="rounded=0;whiteSpace=wrap;html=1;align=left;spacingLeft=8;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
+          <mxGeometry x="710" y="440" width="250" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="10" value="uses" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;" edge="1" parent="1" source="3" target="2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="11" value="status" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;" edge="1" parent="1" source="5" target="4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="12" value="direct coupling (new/concrete)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;" edge="1" parent="1" source="6" target="7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="13" value="direct coupling (concrete)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;" edge="1" parent="1" source="6" target="8">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="14" value="creates / updates" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;" edge="1" parent="1" source="6" target="5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="15" value="returns" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;" edge="1" parent="1" source="6" target="9">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="seq-book" name="Sequence - book">
+    <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1200" pageHeight="800">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="2" value="Guest" style="rounded=0;whiteSpace=wrap;html=1;fontStyle=1;fillColor=#dae8fc;" vertex="1" parent="1">
+          <mxGeometry x="60" y="40" width="120" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="3" value="BookingService" style="rounded=0;whiteSpace=wrap;html=1;fontStyle=1;fillColor=#dae8fc;" vertex="1" parent="1">
+          <mxGeometry x="290" y="40" width="150" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="4" value="ReservationStore" style="rounded=0;whiteSpace=wrap;html=1;fontStyle=1;fillColor=#dae8fc;" vertex="1" parent="1">
+          <mxGeometry x="550" y="40" width="150" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="5" value="EmailSender" style="rounded=0;whiteSpace=wrap;html=1;fontStyle=1;fillColor=#dae8fc;" vertex="1" parent="1">
+          <mxGeometry x="810" y="40" width="140" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="6" value="" style="dashed=1;endArrow=none;html=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="120" y="80" as="sourcePoint" />
+            <mxPoint x="120" y="620" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="7" value="" style="dashed=1;endArrow=none;html=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="365" y="80" as="sourcePoint" />
+            <mxPoint x="365" y="620" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="8" value="" style="dashed=1;endArrow=none;html=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="625" y="80" as="sourcePoint" />
+            <mxPoint x="625" y="620" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="9" value="" style="dashed=1;endArrow=none;html=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="880" y="80" as="sourcePoint" />
+            <mxPoint x="880" y="620" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="10" value="1. book(R101, night, guest, 1)" style="endArrow=classic;html=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="120" y="120" as="sourcePoint" />
+            <mxPoint x="365" y="120" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="11" value="2. validate R1 &amp; acquire lock" style="endArrow=classic;html=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="365" y="160" as="sourcePoint" />
+            <mxPoint x="365" y="190" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="12" value="3. get_room(R101) &amp; has_active_booking(R101, night)" style="endArrow=classic;html=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="365" y="220" as="sourcePoint" />
+            <mxPoint x="625" y="220" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="13" value="4. room exists, free=true / false" style="dashed=1;endArrow=open;html=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="625" y="260" as="sourcePoint" />
+            <mxPoint x="365" y="260" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="14" value="alt [slot is free]&#10;  Save Confirmed -&gt; Send Email -&gt; Return Confirmed&#10;[slot already booked]&#10;  Return Unavailable (no store write, no email)" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=8;fillColor=none;dashed=1;strokeColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="240" y="300" width="700" height="240" as="geometry" />
+        </mxCell>
+        <mxCell id="15" value="5a. save(Confirmed Reservation)" style="endArrow=classic;html=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="365" y="360" as="sourcePoint" />
+            <mxPoint x="625" y="360" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="16" value="6a. send_confirmation(reservation)" style="endArrow=classic;html=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="365" y="410" as="sourcePoint" />
+            <mxPoint x="880" y="410" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="17" value="7a. BookingResult(Confirmed)" style="dashed=1;endArrow=open;html=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="365" y="460" as="sourcePoint" />
+            <mxPoint x="120" y="460" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="18" value="5b. BookingResult(Unavailable)" style="dashed=1;endArrow=open;html=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="365" y="515" as="sourcePoint" />
+            <mxPoint x="120" y="515" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="seq-cancel" name="Sequence - cancel">
+    <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1200" pageHeight="800">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="2" value="Guest / Staff" style="rounded=0;whiteSpace=wrap;html=1;fontStyle=1;fillColor=#dae8fc;" vertex="1" parent="1">
+          <mxGeometry x="60" y="40" width="140" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="3" value="BookingService" style="rounded=0;whiteSpace=wrap;html=1;fontStyle=1;fillColor=#dae8fc;" vertex="1" parent="1">
+          <mxGeometry x="320" y="40" width="160" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="4" value="ReservationStore" style="rounded=0;whiteSpace=wrap;html=1;fontStyle=1;fillColor=#dae8fc;" vertex="1" parent="1">
+          <mxGeometry x="600" y="40" width="160" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="5" value="" style="dashed=1;endArrow=none;html=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="130" y="80" as="sourcePoint" />
+            <mxPoint x="130" y="520" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="6" value="" style="dashed=1;endArrow=none;html=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="400" y="80" as="sourcePoint" />
+            <mxPoint x="400" y="520" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="7" value="" style="dashed=1;endArrow=none;html=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="680" y="80" as="sourcePoint" />
+            <mxPoint x="680" y="520" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="8" value="1. cancel(reservation_id)" style="endArrow=classic;html=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="130" y="130" as="sourcePoint" />
+            <mxPoint x="400" y="130" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="9" value="2. get(reservation_id)" style="endArrow=classic;html=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="400" y="180" as="sourcePoint" />
+            <mxPoint x="680" y="180" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="10" value="3. Reservation | None" style="dashed=1;endArrow=open;html=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="680" y="225" as="sourcePoint" />
+            <mxPoint x="400" y="225" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="11" value="alt [found &amp; status == Confirmed]&#10;  Transition to Cancelled -&gt; update store -&gt; Return Cancelled&#10;[missing or already Cancelled]&#10;  Return NotFound / AlreadyCancelled" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=8;fillColor=none;dashed=1;strokeColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="250" y="260" width="520" height="200" as="geometry" />
+        </mxCell>
+        <mxCell id="12" value="4a. save(status=Cancelled)" style="endArrow=classic;html=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="400" y="330" as="sourcePoint" />
+            <mxPoint x="680" y="330" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="13" value="5a. BookingResult(Cancelled)" style="dashed=1;endArrow=open;html=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="400" y="380" as="sourcePoint" />
+            <mxPoint x="130" y="380" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="14" value="4b. BookingResult(NotFound / AlreadyCancelled)" style="dashed=1;endArrow=open;html=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="400" y="435" as="sourcePoint" />
+            <mxPoint x="130" y="435" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="act-book" name="Activity - book">
+    <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1200" pageHeight="800">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="2" value="" style="ellipse;fillColor=#000000;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="440" y="30" width="30" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="3" value="Validate R1&#10;(1 room, 1 night, guest_count == 1)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;" vertex="1" parent="1">
+          <mxGeometry x="320" y="95" width="270" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="4" value="Valid&#10;request?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;" vertex="1" parent="1">
+          <mxGeometry x="410" y="185" width="90" height="65" as="geometry" />
+        </mxCell>
+        <mxCell id="5" value="Return InvalidRequest" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;" vertex="1" parent="1">
+          <mxGeometry x="660" y="195" width="170" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="6" value="Acquire booking lock" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;" vertex="1" parent="1">
+          <mxGeometry x="355" y="285" width="200" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="7" value="Check room exists &amp;amp; no Confirmed booking&#10;for (room_id, night)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;" vertex="1" parent="1">
+          <mxGeometry x="305" y="360" width="300" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="8" value="Available?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;" vertex="1" parent="1">
+          <mxGeometry x="410" y="445" width="90" height="65" as="geometry" />
+        </mxCell>
+        <mxCell id="9" value="Release lock &amp;amp; Return Unavailable" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;" vertex="1" parent="1">
+          <mxGeometry x="660" y="455" width="210" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="10" value="Persist Confirmed Reservation &amp;amp; Release lock" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;" vertex="1" parent="1">
+          <mxGeometry x="310" y="545" width="290" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="11" value="Send Confirmation Notification" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;" vertex="1" parent="1">
+          <mxGeometry x="335" y="625" width="240" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="12" value="" style="ellipse;shape=doubleEllipse;fillColor=#000000;strokeColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="440" y="705" width="30" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="13" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;" edge="1" parent="1" source="2" target="3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="14" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;" edge="1" parent="1" source="3" target="4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="15" value="No" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;" edge="1" parent="1" source="4" target="5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="16" value="Yes" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;" edge="1" parent="1" source="4" target="6">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="17" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;" edge="1" parent="1" source="6" target="7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="18" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;" edge="1" parent="1" source="7" target="8">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="19" value="No" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;" edge="1" parent="1" source="8" target="9">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="20" value="Yes" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;" edge="1" parent="1" source="8" target="10">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="21" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;" edge="1" parent="1" source="10" target="11">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="22" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;" edge="1" parent="1" source="11" target="12">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="23" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;" edge="1" parent="1" source="5" target="12">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="24" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;" edge="1" parent="1" source="9" target="12">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="classes-after" name="Classes - after">
+    <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1300" pageHeight="850">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="2" value="BookingService&#10;(DIP + OCP)&#10;---&#10;- store: IReservationStore&#10;- notifier: INotificationSender&#10;- lock: threading.Lock&#10;---&#10;+ search_available(night)&#10;+ book(room_id, night, guest, count)&#10;+ view_booking(res_id)&#10;+ cancel(res_id)" style="rounded=0;whiteSpace=wrap;html=1;align=left;spacingLeft=8;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
+          <mxGeometry x="450" y="40" width="290" height="180" as="geometry" />
+        </mxCell>
+        <mxCell id="3" value="&amp;lt;&amp;lt;interface&amp;gt;&amp;gt;&#10;IReservationStore&#10;---&#10;+ list_rooms()&#10;+ get_room(room_id)&#10;+ has_active_booking(room_id, night)&#10;+ next_id()&#10;+ save(reservation)&#10;+ get(res_id)" style="rounded=0;whiteSpace=wrap;html=1;align=left;spacingLeft=8;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
+          <mxGeometry x="60" y="280" width="280" height="160" as="geometry" />
+        </mxCell>
+        <mxCell id="4" value="&amp;lt;&amp;lt;interface&amp;gt;&amp;gt;&#10;INotificationSender&#10;---&#10;+ send_confirmation(reservation)" style="rounded=0;whiteSpace=wrap;html=1;align=left;spacingLeft=8;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
+          <mxGeometry x="820" y="280" width="270" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="5" value="InMemoryReservationStore&#10;---&#10;- rooms: dict[str, Room]&#10;- reservations: dict[str, Reservation]&#10;---&#10;+ list_rooms() ...&#10;+ save(reservation)" style="rounded=0;whiteSpace=wrap;html=1;align=left;spacingLeft=8;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="60" y="510" width="280" height="140" as="geometry" />
+        </mxCell>
+        <mxCell id="6" value="EmailNotificationSender&#10;---&#10;+ sent_messages: list[str]&#10;---&#10;+ send_confirmation(reservation)" style="rounded=0;whiteSpace=wrap;html=1;align=left;spacingLeft=8;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="620" y="470" width="240" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="7" value="SmsNotificationSender (R6)&#10;---&#10;+ sent_messages: list[str]&#10;---&#10;+ send_confirmation(reservation)" style="rounded=0;whiteSpace=wrap;html=1;align=left;spacingLeft=8;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="890" y="470" width="240" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="8" value="FakeNotificationSender (tests)&#10;---&#10;+ sent_reservations: list[Reservation]&#10;---&#10;+ send_confirmation(reservation)" style="rounded=0;whiteSpace=wrap;html=1;align=left;spacingLeft=8;fillColor=#e1d5e7;strokeColor=#9673a6;" vertex="1" parent="1">
+          <mxGeometry x="755" y="630" width="250" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="9" value="Domain Models (models.py)&#10;Room | RoomType&#10;Reservation | ReservationStatus&#10;BookingResult" style="rounded=0;whiteSpace=wrap;html=1;align=left;spacingLeft=8;fillColor=#f5f5f5;strokeColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="410" y="300" width="260" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="10" value="depends on" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;" edge="1" parent="1" source="2" target="3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="11" value="depends on" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;" edge="1" parent="1" source="2" target="4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="12" value="uses" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;" edge="1" parent="1" source="2" target="9">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="13" value="implements" style="dashed=1;endArrow=block;endFill=0;html=1;" edge="1" parent="1" source="5" target="3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="14" value="implements" style="dashed=1;endArrow=block;endFill=0;html=1;" edge="1" parent="1" source="6" target="4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="15" value="implements" style="dashed=1;endArrow=block;endFill=0;html=1;" edge="1" parent="1" source="7" target="4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="16" value="implements" style="dashed=1;endArrow=block;endFill=0;html=1;" edge="1" parent="1" source="8" target="4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="context-map" name="Context map">
+    <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1200" pageHeight="760">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="2" value="Rooms Context&#10;(Upstream Supplier)&#10;---&#10;Owns: Room, RoomType, capacity&#10;Contract: IRoomCatalog, RoomInfo&#10;Rule Cards: RC-1 (R2)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="60" y="70" width="280" height="140" as="geometry" />
+        </mxCell>
+        <mxCell id="3" value="Reservations Context&#10;(Core Domain / Downstream)&#10;---&#10;Owns: Reservation, Slot Lock, Cancel&#10;Contract: BookingService, IReservationStore&#10;Rule Cards: RC-2 (R1), RC-3 (R3), RC-4 (R4)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="430" y="240" width="320" height="170" as="geometry" />
+        </mxCell>
+        <mxCell id="4" value="Payments Context&#10;(Upstream / Simulated Service)&#10;---&#10;Owns: PaymentRequest, PaymentStatus&#10;Contract: IPaymentGateway, PaymentResult&#10;Rule Cards: RC-5, RC-6" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
+          <mxGeometry x="60" y="450" width="280" height="140" as="geometry" />
+        </mxCell>
+        <mxCell id="5" value="Notifications Context&#10;(Downstream / Published DTO)&#10;---&#10;Owns: Confirmation message, Email/SMS&#10;Contract: INotificationSender, Confirmation&#10;Rule Cards: RC-7 (R5), RC-8 (R6)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e1d5e7;strokeColor=#9673a6;" vertex="1" parent="1">
+          <mxGeometry x="840" y="255" width="300" height="140" as="geometry" />
+        </mxCell>
+        <mxCell id="6" value="Composition Root (main.py)&#10;Wires concrete modules across boundaries&#10;(No cross-module internal imports allowed)" style="rounded=0;whiteSpace=wrap;html=1;dashed=1;fillColor=#f5f5f5;strokeColor=#666666;" vertex="1" parent="1">
+          <mxGeometry x="430" y="520" width="320" height="90" as="geometry" />
+        </mxCell>
+        <mxCell id="7" value="queries via IRoomCatalog (RoomInfo)" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;" edge="1" parent="1" source="3" target="2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="8" value="authorizes via IPaymentGateway" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;" edge="1" parent="1" source="3" target="4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="9" value="dispatches Confirmation via INotificationSender" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;" edge="1" parent="1" source="3" target="5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="10" value="wires" style="dashed=1;endArrow=open;html=1;" edge="1" parent="1" source="6" target="3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="11" value="wires" style="dashed=1;endArrow=open;html=1;" edge="1" parent="1" source="6" target="2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="12" value="wires" style="dashed=1;endArrow=open;html=1;" edge="1" parent="1" source="6" target="4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="13" value="wires" style="dashed=1;endArrow=open;html=1;" edge="1" parent="1" source="6" target="5">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
