@@ -22,10 +22,20 @@ from Notifications.internal import (
     SmsNotificationSender,
 )
 from Payments.internal import SimulatedPaymentGateway
-from Reservations.contracts import BookingResult, IBookingService, IReservationStore
+from Reservations.contracts import (
+    BookingResult,
+    IBookingService,
+    IBookingUnitOfWork,
+    IIdempotencyKeyStore,
+    IReservationStore,
+)
 from Reservations.internal import (
     BookingService,
+    InMemoryBookingUnitOfWork,
+    InMemoryIdempotencyKeyStore,
     InMemoryReservationStore,
+    PostgresBookingUnitOfWork,
+    PostgresIdempotencyKeyStore,
     PostgresReservationStore,
 )
 from Rooms.contracts import IRoomCatalog
@@ -157,6 +167,16 @@ def create_web_app(
         if resolved_dsn
         else InMemoryReservationStore()
     )
+    if resolved_dsn:
+        idempotency_store: IIdempotencyKeyStore = PostgresIdempotencyKeyStore(
+            resolved_dsn, on_query=on_query
+        )
+        unit_of_work: IBookingUnitOfWork = PostgresBookingUnitOfWork(
+            resolved_dsn, on_query=on_query
+        )
+    else:
+        idempotency_store = InMemoryIdempotencyKeyStore()
+        unit_of_work = InMemoryBookingUnitOfWork(store=store, idempotency_store=idempotency_store)
     payments = SimulatedPaymentGateway()
     base_sender: INotificationSender = (
         SlowSender(delay_seconds=delay, inner=EmailNotificationSender())
@@ -180,6 +200,8 @@ def create_web_app(
         store=store,
         payment_gateway=payments,
         notifier=notifier,
+        idempotency_store=idempotency_store,
+        unit_of_work=unit_of_work,
     )
     redis_client = redis.Redis.from_url(resolved_redis, decode_responses=True) if resolved_redis else None
     cache = AvailabilityCache(

@@ -71,6 +71,13 @@ paths:
     post:
       summary: Book a room
       operationId: createReservation
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Client-supplied key for safe retry of booking requests
+          schema:
+            type: string
       requestBody:
         required: true
         content:
@@ -98,13 +105,15 @@ paths:
                   default: 1
       responses:
         "201":
-          description: Reservation confirmed
+          description: Reservation confirmed (or idempotent replay)
         "400":
           description: Invalid request or dates
         "404":
           description: Room not found
         "409":
           description: Room unavailable for requested dates
+        "422":
+          description: Idempotency-Key reused with a different request payload
   /reservations/{reservationId}:
     delete:
       summary: Cancel an existing reservation

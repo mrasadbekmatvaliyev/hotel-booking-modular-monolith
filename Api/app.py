@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 from datetime import date
+import hashlib
+import json
 from pathlib import Path
 from flask import Flask, Response, jsonify, request
 
@@ -110,6 +112,15 @@ def create_app(
         check_out = payload.get("checkOut", "")
         guest_name = payload.get("guestName", "")
         guest_count = payload.get("guestCount", 1)
+        idempotency_key = request.headers.get("Idempotency-Key") or None
+        request_hash: str | None = None
+        if idempotency_key is not None:
+            canonical = json.dumps(
+                {**payload, "guestCount": guest_count},
+                sort_keys=True,
+                separators=(",", ":"),
+            )
+            request_hash = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
         if not _valid_date_pair(check_in, check_out):
             return jsonify({"error": "Invalid checkIn or checkOut dates."}), 400
@@ -122,25 +133,27 @@ def create_app(
             check_out=check_out,
             guest_name=guest_name,
             guest_count=guest_count,
+            idempotency_key=idempotency_key,
+            request_hash=request_hash,
         )
 
+        if result.replayed and result.response_body is not None:
+            return jsonify(result.response_body), result.status_code or 201
         if result.status == "Confirmed" and result.reservation is not None:
             availability_cache.invalidate()
             r = result.reservation
-            return (
-                jsonify(
-                    {
-                        "reservationId": r.reservation_id,
-                        "roomId": r.room_id,
-                        "checkIn": r.check_in,
-                        "checkOut": r.check_out,
-                        "guestName": r.guest_name,
-                        "status": r.status.value,
-                        "paymentTxId": r.payment_tx_id,
-                    }
-                ),
-                201,
-            )
+            body = result.response_body or {
+                "reservationId": r.reservation_id,
+                "roomId": r.room_id,
+                "checkIn": r.check_in,
+                "checkOut": r.check_out,
+                "guestName": r.guest_name,
+                "status": r.status.value,
+                "paymentTxId": r.payment_tx_id,
+            }
+            return jsonify(body), 201
+        if result.status == "IdempotencyMismatch":
+            return jsonify({"error": result.message}), 422
         if result.status == "Unavailable":
             return jsonify({"error": result.message}), 409
         if result.status == "RoomNotFound":

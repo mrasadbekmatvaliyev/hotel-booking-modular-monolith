@@ -1,4 +1,4 @@
--- Hotel Booking PostgreSQL Schema & Seed (P07–P09)
+-- Hotel Booking PostgreSQL Schema & Seed (P07–P11)
 
 CREATE EXTENSION IF NOT EXISTS btree_gist;
 
@@ -27,6 +27,14 @@ CREATE TABLE IF NOT EXISTS reservations (
             daterange(check_in, check_out, '[)') WITH &&
         )
         WHERE (status = 'Confirmed')
+);
+
+CREATE TABLE IF NOT EXISTS idempotency_keys (
+    key TEXT PRIMARY KEY,
+    request_hash TEXT NOT NULL,
+    status_code INTEGER NOT NULL,
+    response_body JSONB NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 CREATE INDEX IF NOT EXISTS idx_reservations_room_dates
