@@ -9,7 +9,10 @@ import os
 from pathlib import Path
 import threading
 
+import redis
+
 from Api.app import create_app
+from Api.cache import AvailabilityCache, StatsTracker
 from Notifications.internal import EmailNotificationSender, SmsNotificationSender
 from Payments.internal import SimulatedPaymentGateway
 from Reservations.contracts import BookingResult, IBookingService, IReservationStore
@@ -23,15 +26,22 @@ from Rooms.internal import InMemoryRoomCatalog, PostgresRoomCatalog
 
 
 DEFAULT_DSN = "postgresql://hotel:hotel@localhost:5433/hotel_booking"
+DEFAULT_REDIS_URL = "redis://localhost:6380/0"
 
 
 def build_booking_service(
     use_sms: bool = False,
     dsn: str | None = None,
+    stats: StatsTracker | None = None,
 ) -> tuple[IBookingService, list[str], SimulatedPaymentGateway]:
     """Wire module internals solely at the composition root."""
-    rooms: IRoomCatalog = PostgresRoomCatalog(dsn) if dsn else InMemoryRoomCatalog()
-    store: IReservationStore = PostgresReservationStore(dsn) if dsn else InMemoryReservationStore()
+    on_query = stats.inc_db_query if stats is not None else None
+    rooms: IRoomCatalog = (
+        PostgresRoomCatalog(dsn, on_query=on_query) if dsn else InMemoryRoomCatalog()
+    )
+    store: IReservationStore = (
+        PostgresReservationStore(dsn, on_query=on_query) if dsn else InMemoryReservationStore()
+    )
     payments = SimulatedPaymentGateway()
     notifier = SmsNotificationSender() if use_sms else EmailNotificationSender()
     service = BookingService(
@@ -103,12 +113,34 @@ def run_race(threads: int = 10) -> int:
     return 0
 
 
-def create_web_app(dsn: str | None = None):
+def create_web_app(
+    dsn: str | None = None,
+    redis_url: str | None = None,
+    invalidate_on_write: bool = True,
+):
     resolved_dsn = dsn if dsn is not None else os.environ.get("DATABASE_URL", DEFAULT_DSN)
-    service, _, _ = build_booking_service(use_sms=False, dsn=resolved_dsn or None)
+    resolved_redis = (
+        redis_url
+        if redis_url is not None
+        else os.environ.get("REDIS_URL", DEFAULT_REDIS_URL)
+    )
+    stats = StatsTracker()
+    service, _, _ = build_booking_service(
+        use_sms=False,
+        dsn=resolved_dsn or None,
+        stats=stats,
+    )
+    redis_client = redis.Redis.from_url(resolved_redis, decode_responses=True) if resolved_redis else None
+    cache = AvailabilityCache(
+        redis_client=redis_client,
+        ttl_seconds=30,
+        invalidate_on_write=invalidate_on_write,
+    )
     return create_app(
         booking_service=service,
         openapi_path=Path(__file__).resolve().parent / "docs" / "openapi.yaml",
+        cache=cache,
+        stats=stats,
     )
 
 

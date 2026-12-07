@@ -1,4 +1,4 @@
-"""Flask HTTP endpoints for Hotel Booking API (P07)."""
+"""Flask HTTP endpoints for Hotel Booking API (P07–P08)."""
 
 from __future__ import annotations
 
@@ -6,6 +6,7 @@ from datetime import date
 from pathlib import Path
 from flask import Flask, Response, jsonify, request
 
+from Api.cache import AvailabilityCache, StatsTracker
 from Reservations.contracts import IBookingService
 
 
@@ -23,21 +24,32 @@ def _valid_date_pair(check_in: str | None, check_out: str | None) -> bool:
 def create_app(
     booking_service: IBookingService,
     openapi_path: Path | None = None,
+    cache: AvailabilityCache | None = None,
+    stats: StatsTracker | None = None,
 ) -> Flask:
     """Create the Flask application backed only by module contracts."""
     app = Flask(__name__)
     spec_path = openapi_path or (Path(__file__).resolve().parents[1] / "docs" / "openapi.yaml")
+    metrics = stats or StatsTracker()
+    availability_cache = cache or AvailabilityCache(redis_client=None)
 
     @app.get("/openapi.yaml")
     def get_openapi() -> Response:
         return Response(spec_path.read_text(encoding="utf-8"), mimetype="text/yaml")
+
+    @app.get("/stats")
+    def get_stats() -> tuple[Response, int]:
+        return jsonify(metrics.snapshot(cache_version=availability_cache.get_version())), 200
 
     @app.get("/rooms/available")
     def search_available_rooms() -> tuple[Response, int]:
         check_in = request.args.get("checkIn")
         check_out = request.args.get("checkOut")
         if not _valid_date_pair(check_in, check_out):
-            return jsonify({"error": "Invalid checkIn or checkOut dates (expected YYYY-MM-DD, checkOut > checkIn)."}), 400
+            return (
+                jsonify({"error": "Invalid checkIn or checkOut dates (expected YYYY-MM-DD, checkOut > checkIn)."}),
+                400,
+            )
 
         raw_limit = request.args.get("limit", "20")
         try:
@@ -49,29 +61,34 @@ def create_app(
 
         after = request.args.get("after") or None
         assert check_in is not None and check_out is not None
-        items, next_after = booking_service.search_available_range(
-            check_in=check_in,
-            check_out=check_out,
-            limit=limit,
-            after=after,
-        )
-        return (
-            jsonify(
+
+        cached_rooms = availability_cache.get_available(check_in, check_out)
+        if cached_rooms is not None:
+            metrics.record_search(hit=True)
+            all_items = cached_rooms
+        else:
+            metrics.record_search(hit=False)
+            rooms, _ = booking_service.search_available_range(
+                check_in=check_in,
+                check_out=check_out,
+                limit=100,
+                after=None,
+            )
+            all_items = [
                 {
-                    "items": [
-                        {
-                            "roomId": r.room_id,
-                            "roomType": r.room_type.value,
-                            "maxGuests": r.max_guests,
-                            "nightlyRate": r.nightly_rate,
-                        }
-                        for r in items
-                    ],
-                    "nextAfter": next_after,
+                    "roomId": r.room_id,
+                    "roomType": r.room_type.value,
+                    "maxGuests": r.max_guests,
+                    "nightlyRate": r.nightly_rate,
                 }
-            ),
-            200,
-        )
+                for r in rooms
+            ]
+            availability_cache.set_available(check_in, check_out, all_items)
+
+        filtered = [item for item in all_items if not after or item["roomId"] > after]
+        page = filtered[:limit]
+        next_after = page[-1]["roomId"] if len(filtered) > limit and page else None
+        return jsonify({"items": page, "nextAfter": next_after}), 200
 
     @app.post("/reservations")
     def create_reservation() -> tuple[Response, int]:
@@ -96,6 +113,7 @@ def create_app(
         )
 
         if result.status == "Confirmed" and result.reservation is not None:
+            availability_cache.invalidate()
             r = result.reservation
             return (
                 jsonify(
@@ -121,6 +139,7 @@ def create_app(
     def cancel_reservation(reservation_id: str) -> tuple[Response, int]:
         result = booking_service.cancel(reservation_id)
         if result.status == "Cancelled":
+            availability_cache.invalidate()
             return Response(status=204), 204
         return jsonify({"error": result.message}), 404
 

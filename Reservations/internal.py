@@ -51,6 +51,14 @@ class InMemoryReservationStore(IReservationStore):
             for r in self._reservations.values()
         )
 
+    def booked_room_ids(self, check_in: str, check_out: str) -> set[str]:
+        return {
+            r.room_id
+            for r in self._reservations.values()
+            if r.status == ReservationStatus.CONFIRMED
+            and _dates_overlap(r.check_in, r.check_out, check_in, check_out)
+        }
+
     def next_id(self) -> str:
         self._seq += 1
         return f"RES-{self._seq:03d}"
@@ -65,12 +73,18 @@ class InMemoryReservationStore(IReservationStore):
 class PostgresReservationStore(IReservationStore):
     """PostgreSQL-backed reservation repository."""
 
-    def __init__(self, dsn: str) -> None:
+    def __init__(self, dsn: str, on_query=None) -> None:
         self._dsn = dsn
+        self._on_query = on_query
+
+    def _record_query(self) -> None:
+        if self._on_query is not None:
+            self._on_query()
 
     def has_active_booking(
         self, room_id: str, check_in: str, check_out: str | None = None
     ) -> bool:
+        self._record_query()
         end = check_out or (date.fromisoformat(check_in) + timedelta(days=1)).isoformat()
         with psycopg.connect(self._dsn) as conn:
             row = conn.execute(
@@ -87,10 +101,26 @@ class PostgresReservationStore(IReservationStore):
             ).fetchone()
         return row is not None
 
+    def booked_room_ids(self, check_in: str, check_out: str) -> set[str]:
+        self._record_query()
+        with psycopg.connect(self._dsn) as conn:
+            rows = conn.execute(
+                """
+                SELECT DISTINCT room_id
+                FROM reservations
+                WHERE status = 'Confirmed'
+                  AND check_in < %s::date
+                  AND check_out > %s::date
+                """,
+                (check_out, check_in),
+            ).fetchall()
+        return {row[0] for row in rows}
+
     def next_id(self) -> str:
         return f"RES-{uuid.uuid4().hex[:8].upper()}"
 
     def save(self, reservation: Reservation) -> None:
+        self._record_query()
         with psycopg.connect(self._dsn) as conn:
             conn.execute(
                 """
@@ -115,6 +145,7 @@ class PostgresReservationStore(IReservationStore):
             conn.commit()
 
     def get(self, reservation_id: str) -> Reservation | None:
+        self._record_query()
         with psycopg.connect(self._dsn) as conn:
             row = conn.execute(
                 """
@@ -180,11 +211,8 @@ class BookingService(IBookingService):
             rooms = sorted(self._room_catalog.list_rooms(), key=lambda r: r.room_id)
             if after:
                 rooms = [r for r in rooms if r.room_id > after]
-            available = [
-                room
-                for room in rooms
-                if not self._store.has_active_booking(room.room_id, check_in, check_out)
-            ]
+            booked_ids = self._store.booked_room_ids(check_in, check_out)
+            available = [room for room in rooms if room.room_id not in booked_ids]
             page = available[:limit]
             next_after = page[-1].room_id if len(available) > limit and page else None
             return page, next_after

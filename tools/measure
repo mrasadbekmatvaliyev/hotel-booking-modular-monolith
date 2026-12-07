@@ -1,0 +1,45 @@
+#!/usr/bin/env python3
+"""Benchmark 1,000 room availability searches against Hotel Booking API (P08)."""
+
+from __future__ import annotations
+
+import argparse
+import time
+import requests
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Benchmark GET /rooms/available")
+    parser.add_argument("--base-url", default="http://localhost:5080")
+    parser.add_argument("--requests", type=int, default=1000)
+    parser.add_argument("--check-in", default="2026-12-20")
+    parser.add_argument("--check-out", default="2026-12-21")
+    args = parser.parse_args()
+
+    session = requests.Session()
+    before = session.get(f"{args.base_url}/stats", timeout=5).json()
+
+    url = f"{args.base_url}/rooms/available?checkIn={args.check_in}&checkOut={args.check_out}&limit=20"
+    start = time.perf_counter()
+    for _ in range(args.requests):
+        resp = session.get(url, timeout=5)
+        if resp.status_code != 200:
+            raise RuntimeError(f"Unexpected status {resp.status_code}: {resp.text}")
+    elapsed = time.perf_counter() - start
+
+    after = session.get(f"{args.base_url}/stats", timeout=5).json()
+    db_delta = after["dbQueries"] - before["dbQueries"]
+    hits_delta = after["cacheHits"] - before["cacheHits"]
+    misses_delta = after["cacheMisses"] - before["cacheMisses"]
+    rps = args.requests / elapsed if elapsed > 0 else 0.0
+
+    print(
+        f"requests={args.requests} elapsed_s={elapsed:.3f} rps={rps:.1f} "
+        f"db_queries={db_delta} cache_hits={hits_delta} cache_misses={misses_delta} "
+        f"cache_version={after['cacheVersion']}"
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

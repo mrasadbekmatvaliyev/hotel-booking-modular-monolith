@@ -27,10 +27,16 @@ class InMemoryRoomCatalog(IRoomCatalog):
 class PostgresRoomCatalog(IRoomCatalog):
     """PostgreSQL-backed room catalog reading from the `rooms` table."""
 
-    def __init__(self, dsn: str) -> None:
+    def __init__(self, dsn: str, on_query=None) -> None:
         self._dsn = dsn
+        self._on_query = on_query
+
+    def _record_query(self) -> None:
+        if self._on_query is not None:
+            self._on_query()
 
     def list_rooms(self) -> list[RoomInfo]:
+        self._record_query()
         with psycopg.connect(self._dsn) as conn:
             rows = conn.execute(
                 "SELECT room_id, room_type, max_guests, nightly_rate "
@@ -47,6 +53,7 @@ class PostgresRoomCatalog(IRoomCatalog):
         ]
 
     def get_room(self, room_id: str) -> RoomInfo | None:
+        self._record_query()
         with psycopg.connect(self._dsn) as conn:
             row = conn.execute(
                 "SELECT room_id, room_type, max_guests, nightly_rate "

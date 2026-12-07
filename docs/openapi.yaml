@@ -120,3 +120,10 @@ paths:
           description: Reservation cancelled
         "404":
           description: Reservation not found or already cancelled
+  /stats:
+    get:
+      summary: Runtime cache, DB, and notification metrics
+      operationId: getStats
+      responses:
+        "200":
+          description: JSON counters

@@ -56,6 +56,10 @@ class IReservationStore(ABC):
         raise NotImplementedError
 
     @abstractmethod
+    def booked_room_ids(self, check_in: str, check_out: str) -> set[str]:
+        raise NotImplementedError
+
+    @abstractmethod
     def next_id(self) -> str:
         raise NotImplementedError
 
