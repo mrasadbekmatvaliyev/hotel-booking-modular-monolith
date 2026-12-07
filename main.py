@@ -9,11 +9,14 @@ from concurrent.futures import ThreadPoolExecutor
 import os
 from pathlib import Path
 import threading
+import time
+from typing import Callable
 
 import redis
 
 from Api.app import create_app
 from Api.cache import AvailabilityCache, StatsTracker
+from Api.read_router import ReadYourWrites
 from Notifications.contracts import INotificationSender, INotificationStatsProvider
 from Notifications.internal import (
     EmailNotificationSender,
@@ -43,6 +46,7 @@ from Rooms.internal import InMemoryRoomCatalog, PostgresRoomCatalog
 
 
 DEFAULT_DSN = "postgresql://hotel:hotel@localhost:5433/hotel_booking"
+DEFAULT_REPLICA_DSN = "postgresql://hotel:hotel@localhost:5434/hotel_booking"
 DEFAULT_REDIS_URL = "redis://localhost:6380/0"
 
 
@@ -132,13 +136,22 @@ def run_race(threads: int = 10) -> int:
 
 def create_web_app(
     dsn: str | None = None,
+    replica_dsn: str | None = None,
     redis_url: str | None = None,
     invalidate_on_write: bool = True,
     async_notifications: bool = True,
     email_delay_seconds: float | None = None,
     queue_max_size: int | None = None,
+    ryw_window_seconds: float = 5.0,
+    clock_fn: Callable[[], float] | None = None,
 ):
     resolved_dsn = dsn if dsn is not None else os.environ.get("DATABASE_URL", DEFAULT_DSN)
+    if replica_dsn is not None:
+        resolved_replica_dsn = replica_dsn
+    elif resolved_dsn:
+        resolved_replica_dsn = os.environ.get("REPLICA_DATABASE_URL", DEFAULT_REPLICA_DSN)
+    else:
+        resolved_replica_dsn = ""
     resolved_redis = (
         redis_url
         if redis_url is not None
@@ -203,6 +216,23 @@ def create_web_app(
         idempotency_store=idempotency_store,
         unit_of_work=unit_of_work,
     )
+    if resolved_replica_dsn:
+        replica_rooms: IRoomCatalog = PostgresRoomCatalog(resolved_replica_dsn, on_query=on_query)
+        replica_store: IReservationStore = PostgresReservationStore(resolved_replica_dsn, on_query=on_query)
+        replica_service: IBookingService = BookingService(
+            room_catalog=replica_rooms,
+            store=replica_store,
+            payment_gateway=payments,
+            notifier=notifier,
+        )
+    else:
+        replica_service = service
+    read_router = ReadYourWrites(
+        primary_service=service,
+        replica_service=replica_service,
+        window_seconds=ryw_window_seconds,
+        clock_fn=clock_fn or time.time,
+    )
     redis_client = redis.Redis.from_url(resolved_redis, decode_responses=True) if resolved_redis else None
     cache = AvailabilityCache(
         redis_client=redis_client,
@@ -215,8 +245,10 @@ def create_web_app(
         cache=cache,
         stats=stats,
         notification_stats=notif_stats,
+        read_router=read_router,
     )
     app.extensions["notification_sender"] = queued_sender or base_sender
+    app.extensions["read_router"] = read_router
     return app
 
 

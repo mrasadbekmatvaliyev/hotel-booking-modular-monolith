@@ -115,6 +115,20 @@ paths:
         "422":
           description: Idempotency-Key reused with a different request payload
   /reservations/{reservationId}:
+    get:
+      summary: Get a reservation by ID (ReadYourWrites primary/replica routed)
+      operationId: getReservation
+      parameters:
+        - name: reservationId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Reservation details
+        "404":
+          description: Reservation not found
     delete:
       summary: Cancel an existing reservation
       operationId: cancelReservation

@@ -6,9 +6,10 @@ from datetime import date
 import hashlib
 import json
 from pathlib import Path
-from flask import Flask, Response, jsonify, request
+from flask import Flask, Response, jsonify, make_response, request
 
 from Api.cache import AvailabilityCache, StatsTracker
+from Api.read_router import ReadYourWrites
 from Notifications.contracts import INotificationStatsProvider, NotificationStats
 from Reservations.contracts import IBookingService
 
@@ -30,12 +31,14 @@ def create_app(
     cache: AvailabilityCache | None = None,
     stats: StatsTracker | None = None,
     notification_stats: INotificationStatsProvider | None = None,
+    read_router: ReadYourWrites | None = None,
 ) -> Flask:
     """Create the Flask application backed only by module contracts."""
     app = Flask(__name__)
     spec_path = openapi_path or (Path(__file__).resolve().parents[1] / "docs" / "openapi.yaml")
     metrics = stats or StatsTracker()
     availability_cache = cache or AvailabilityCache(redis_client=None)
+    ryw_router = read_router or ReadYourWrites(primary_service=booking_service)
 
     @app.get("/openapi.yaml")
     def get_openapi() -> Response:
@@ -138,7 +141,8 @@ def create_app(
         )
 
         if result.replayed and result.response_body is not None:
-            return jsonify(result.response_body), result.status_code or 201
+            resp = make_response(jsonify(result.response_body), result.status_code or 201)
+            return ryw_router.mark_write(resp), result.status_code or 201
         if result.status == "Confirmed" and result.reservation is not None:
             availability_cache.invalidate()
             r = result.reservation
@@ -151,7 +155,8 @@ def create_app(
                 "status": r.status.value,
                 "paymentTxId": r.payment_tx_id,
             }
-            return jsonify(body), 201
+            resp = make_response(jsonify(body), 201)
+            return ryw_router.mark_write(resp), 201
         if result.status == "IdempotencyMismatch":
             return jsonify({"error": result.message}), 422
         if result.status == "Unavailable":
@@ -160,12 +165,38 @@ def create_app(
             return jsonify({"error": result.message}), 404
         return jsonify({"error": result.message}), 400
 
+    @app.get("/reservations/<reservation_id>")
+    def get_reservation(reservation_id: str) -> tuple[Response, int]:
+        reader, source = ryw_router.select_reader(request.cookies)
+        reservation = reader.view_booking(reservation_id)
+        if reservation is None:
+            resp = make_response(jsonify({"error": f"Reservation {reservation_id} not found."}), 404)
+            resp.headers["X-Read-Source"] = source
+            return resp, 404
+        resp = make_response(
+            jsonify(
+                {
+                    "reservationId": reservation.reservation_id,
+                    "roomId": reservation.room_id,
+                    "checkIn": reservation.check_in,
+                    "checkOut": reservation.check_out,
+                    "guestName": reservation.guest_name,
+                    "status": reservation.status.value,
+                    "paymentTxId": reservation.payment_tx_id,
+                }
+            ),
+            200,
+        )
+        resp.headers["X-Read-Source"] = source
+        return resp, 200
+
     @app.delete("/reservations/<reservation_id>")
     def cancel_reservation(reservation_id: str) -> tuple[Response, int]:
         result = booking_service.cancel(reservation_id)
         if result.status == "Cancelled":
             availability_cache.invalidate()
-            return Response(status=204), 204
+            resp = make_response(Response(status=204), 204)
+            return ryw_router.mark_write(resp), 204
         return jsonify({"error": result.message}), 404
 
     return app
