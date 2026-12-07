@@ -1,0 +1,122 @@
+openapi: 3.0.3
+info:
+  title: Hotel Booking API
+  version: 1.0.0
+  description: >
+    Modular-monolith Web API for searching available hotel rooms, creating single-room
+    reservations, and cancelling reservations.
+servers:
+  - url: http://localhost:5080
+paths:
+  /rooms/available:
+    get:
+      summary: Search available rooms
+      operationId: searchAvailableRooms
+      parameters:
+        - name: checkIn
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+          example: "2026-12-10"
+        - name: checkOut
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+          example: "2026-12-11"
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: after
+          in: query
+          required: false
+          description: Keyset cursor (roomId) for pagination
+          schema:
+            type: string
+      responses:
+        "200":
+          description: List of available rooms
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        roomId:
+                          type: string
+                        roomType:
+                          type: string
+                        maxGuests:
+                          type: integer
+                        nightlyRate:
+                          type: integer
+                  nextAfter:
+                    type: string
+                    nullable: true
+        "400":
+          description: Invalid checkIn/checkOut date range or pagination parameter
+  /reservations:
+    post:
+      summary: Book a room
+      operationId: createReservation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [roomId, checkIn, checkOut, guestName]
+              properties:
+                roomId:
+                  type: string
+                  example: "R7"
+                checkIn:
+                  type: string
+                  format: date
+                  example: "2026-12-10"
+                checkOut:
+                  type: string
+                  format: date
+                  example: "2026-12-11"
+                guestName:
+                  type: string
+                  example: "Ada Lovelace"
+                guestCount:
+                  type: integer
+                  default: 1
+      responses:
+        "201":
+          description: Reservation confirmed
+        "400":
+          description: Invalid request or dates
+        "404":
+          description: Room not found
+        "409":
+          description: Room unavailable for requested dates
+  /reservations/{reservationId}:
+    delete:
+      summary: Cancel an existing reservation
+      operationId: cancelReservation
+      parameters:
+        - name: reservationId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Reservation cancelled
+        "404":
+          description: Reservation not found or already cancelled

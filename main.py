@@ -1,23 +1,37 @@
 #!/usr/bin/env python3
-"""Composition root & CLI entrypoint for Hotel Booking modular monolith (P06)."""
+"""Composition root, CLI demos, and Web API entrypoint for Hotel Booking."""
 
 from __future__ import annotations
 
 import argparse
 from concurrent.futures import ThreadPoolExecutor
+import os
+from pathlib import Path
 import threading
 
+from Api.app import create_app
 from Notifications.internal import EmailNotificationSender, SmsNotificationSender
 from Payments.internal import SimulatedPaymentGateway
-from Reservations.contracts import BookingResult, IBookingService
-from Reservations.internal import BookingService, InMemoryReservationStore
-from Rooms.internal import InMemoryRoomCatalog
+from Reservations.contracts import BookingResult, IBookingService, IReservationStore
+from Reservations.internal import (
+    BookingService,
+    InMemoryReservationStore,
+    PostgresReservationStore,
+)
+from Rooms.contracts import IRoomCatalog
+from Rooms.internal import InMemoryRoomCatalog, PostgresRoomCatalog
 
 
-def build_booking_service(use_sms: bool = False) -> tuple[IBookingService, list[str], SimulatedPaymentGateway]:
+DEFAULT_DSN = "postgresql://hotel:hotel@localhost:5433/hotel_booking"
+
+
+def build_booking_service(
+    use_sms: bool = False,
+    dsn: str | None = None,
+) -> tuple[IBookingService, list[str], SimulatedPaymentGateway]:
     """Wire module internals solely at the composition root."""
-    rooms = InMemoryRoomCatalog()
-    store = InMemoryReservationStore()
+    rooms: IRoomCatalog = PostgresRoomCatalog(dsn) if dsn else InMemoryRoomCatalog()
+    store: IReservationStore = PostgresReservationStore(dsn) if dsn else InMemoryReservationStore()
     payments = SimulatedPaymentGateway()
     notifier = SmsNotificationSender() if use_sms else EmailNotificationSender()
     service = BookingService(
@@ -59,7 +73,6 @@ def run_demo() -> int:
     print("Authorized payments:", len(payments.authorized_requests))
     print("Sent email notifications:", email_messages)
 
-    # Demonstrate R6: SMS channel wired at composition root without touching Reservations
     sms_service, sms_messages, _ = build_booking_service(use_sms=True)
     sms_res = sms_service.book("R7", night, "Linus Torvalds", guest_count=1)
     print("SMS channel booking:", sms_res.status, sms_messages)
@@ -90,22 +103,35 @@ def run_race(threads: int = 10) -> int:
     return 0
 
 
+def create_web_app(dsn: str | None = None):
+    resolved_dsn = dsn if dsn is not None else os.environ.get("DATABASE_URL", DEFAULT_DSN)
+    service, _, _ = build_booking_service(use_sms=False, dsn=resolved_dsn or None)
+    return create_app(
+        booking_service=service,
+        openapi_path=Path(__file__).resolve().parent / "docs" / "openapi.yaml",
+    )
+
+
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Hotel Booking CLI")
+    parser = argparse.ArgumentParser(description="Hotel Booking CLI & Web API")
     parser.add_argument("--demo", action="store_true", help="Run interactive walkthrough demo")
     parser.add_argument("--race", action="store_true", help="Run concurrent double-booking race test")
+    parser.add_argument("--port", type=int, default=int(os.environ.get("PORT", "5080")), help="HTTP port (default 5080)")
+    parser.add_argument("--in-memory", action="store_true", help="Run Web API with in-memory store instead of Postgres")
     args = parser.parse_args()
 
-    if not args.demo and not args.race:
-        parser.print_help()
-        return 0
+    if args.demo or args.race:
+        exit_code = 0
+        if args.demo:
+            exit_code |= run_demo()
+        if args.race:
+            exit_code |= run_race()
+        return exit_code
 
-    exit_code = 0
-    if args.demo:
-        exit_code |= run_demo()
-    if args.race:
-        exit_code |= run_race()
-    return exit_code
+    dsn = "" if args.in_memory else os.environ.get("DATABASE_URL", DEFAULT_DSN)
+    app = create_web_app(dsn=dsn)
+    app.run(host="0.0.0.0", port=args.port, threaded=True)
+    return 0
 
 
 if __name__ == "__main__":

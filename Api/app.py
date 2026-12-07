@@ -1,0 +1,127 @@
+"""Flask HTTP endpoints for Hotel Booking API (P07)."""
+
+from __future__ import annotations
+
+from datetime import date
+from pathlib import Path
+from flask import Flask, Response, jsonify, request
+
+from Reservations.contracts import IBookingService
+
+
+def _valid_date_pair(check_in: str | None, check_out: str | None) -> bool:
+    if not check_in or not check_out:
+        return False
+    try:
+        d_in = date.fromisoformat(check_in)
+        d_out = date.fromisoformat(check_out)
+    except ValueError:
+        return False
+    return d_out > d_in
+
+
+def create_app(
+    booking_service: IBookingService,
+    openapi_path: Path | None = None,
+) -> Flask:
+    """Create the Flask application backed only by module contracts."""
+    app = Flask(__name__)
+    spec_path = openapi_path or (Path(__file__).resolve().parents[1] / "docs" / "openapi.yaml")
+
+    @app.get("/openapi.yaml")
+    def get_openapi() -> Response:
+        return Response(spec_path.read_text(encoding="utf-8"), mimetype="text/yaml")
+
+    @app.get("/rooms/available")
+    def search_available_rooms() -> tuple[Response, int]:
+        check_in = request.args.get("checkIn")
+        check_out = request.args.get("checkOut")
+        if not _valid_date_pair(check_in, check_out):
+            return jsonify({"error": "Invalid checkIn or checkOut dates (expected YYYY-MM-DD, checkOut > checkIn)."}), 400
+
+        raw_limit = request.args.get("limit", "20")
+        try:
+            limit = int(raw_limit)
+        except ValueError:
+            return jsonify({"error": "limit must be an integer."}), 400
+        if limit < 1 or limit > 100:
+            return jsonify({"error": "limit must be between 1 and 100."}), 400
+
+        after = request.args.get("after") or None
+        assert check_in is not None and check_out is not None
+        items, next_after = booking_service.search_available_range(
+            check_in=check_in,
+            check_out=check_out,
+            limit=limit,
+            after=after,
+        )
+        return (
+            jsonify(
+                {
+                    "items": [
+                        {
+                            "roomId": r.room_id,
+                            "roomType": r.room_type.value,
+                            "maxGuests": r.max_guests,
+                            "nightlyRate": r.nightly_rate,
+                        }
+                        for r in items
+                    ],
+                    "nextAfter": next_after,
+                }
+            ),
+            200,
+        )
+
+    @app.post("/reservations")
+    def create_reservation() -> tuple[Response, int]:
+        payload = request.get_json(silent=True) or {}
+        room_id = payload.get("roomId", "")
+        check_in = payload.get("checkIn", "")
+        check_out = payload.get("checkOut", "")
+        guest_name = payload.get("guestName", "")
+        guest_count = payload.get("guestCount", 1)
+
+        if not _valid_date_pair(check_in, check_out):
+            return jsonify({"error": "Invalid checkIn or checkOut dates."}), 400
+        if not isinstance(guest_count, int):
+            return jsonify({"error": "guestCount must be an integer."}), 400
+
+        result = booking_service.book_range(
+            room_id=room_id,
+            check_in=check_in,
+            check_out=check_out,
+            guest_name=guest_name,
+            guest_count=guest_count,
+        )
+
+        if result.status == "Confirmed" and result.reservation is not None:
+            r = result.reservation
+            return (
+                jsonify(
+                    {
+                        "reservationId": r.reservation_id,
+                        "roomId": r.room_id,
+                        "checkIn": r.check_in,
+                        "checkOut": r.check_out,
+                        "guestName": r.guest_name,
+                        "status": r.status.value,
+                        "paymentTxId": r.payment_tx_id,
+                    }
+                ),
+                201,
+            )
+        if result.status == "Unavailable":
+            return jsonify({"error": result.message}), 409
+        if result.status == "RoomNotFound":
+            return jsonify({"error": result.message}), 404
+        return jsonify({"error": result.message}), 400
+
+    @app.delete("/reservations/<reservation_id>")
+    def cancel_reservation(reservation_id: str) -> tuple[Response, int]:
+        result = booking_service.cancel(reservation_id)
+        if result.status == "Cancelled":
+            return Response(status=204), 204
+        return jsonify({"error": result.message}), 404
+
+    return app

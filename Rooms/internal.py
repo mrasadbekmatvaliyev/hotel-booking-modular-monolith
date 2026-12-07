@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import psycopg
+
 from Rooms.contracts import IRoomCatalog, RoomInfo, RoomType
 
 
@@ -20,3 +22,42 @@ class InMemoryRoomCatalog(IRoomCatalog):
 
     def get_room(self, room_id: str) -> RoomInfo | None:
         return self._rooms.get(room_id)
+
+
+class PostgresRoomCatalog(IRoomCatalog):
+    """PostgreSQL-backed room catalog reading from the `rooms` table."""
+
+    def __init__(self, dsn: str) -> None:
+        self._dsn = dsn
+
+    def list_rooms(self) -> list[RoomInfo]:
+        with psycopg.connect(self._dsn) as conn:
+            rows = conn.execute(
+                "SELECT room_id, room_type, max_guests, nightly_rate "
+                "FROM rooms ORDER BY room_id"
+            ).fetchall()
+        return [
+            RoomInfo(
+                room_id=row[0],
+                room_type=RoomType(row[1]),
+                max_guests=row[2],
+                nightly_rate=row[3],
+            )
+            for row in rows
+        ]
+
+    def get_room(self, room_id: str) -> RoomInfo | None:
+        with psycopg.connect(self._dsn) as conn:
+            row = conn.execute(
+                "SELECT room_id, room_type, max_guests, nightly_rate "
+                "FROM rooms WHERE room_id = %s",
+                (room_id,),
+            ).fetchone()
+        if row is None:
+            return None
+        return RoomInfo(
+            room_id=row[0],
+            room_type=RoomType(row[1]),
+            max_guests=row[2],
+            nightly_rate=row[3],
+        )

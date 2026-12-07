@@ -1,0 +1,20 @@
+### 1. Search available rooms (cursor pagination with limit & after)
+GET http://localhost:5080/rooms/available?checkIn=2026-12-10&checkOut=2026-12-11&limit=10
+
+### 2. Search next page using after cursor
+GET http://localhost:5080/rooms/available?checkIn=2026-12-10&checkOut=2026-12-11&limit=1&after=R7
+
+### 3. Book room R7
+POST http://localhost:5080/reservations
+Content-Type: application/json
+
+{
+  "roomId": "R7",
+  "checkIn": "2026-12-10",
+  "checkOut": "2026-12-11",
+  "guestName": "Ada Lovelace",
+  "guestCount": 1
+}
+
+### 4. Cancel booking
+DELETE http://localhost:5080/reservations/RES-001
