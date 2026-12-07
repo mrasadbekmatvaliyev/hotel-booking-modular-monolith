@@ -10,6 +10,7 @@ import psycopg
 from Notifications.contracts import Confirmation, INotificationSender
 from Payments.contracts import IPaymentGateway, PaymentRequest, PaymentStatus
 from Reservations.contracts import (
+    BookingConflictError,
     BookingResult,
     IBookingService,
     IReservationStore,
@@ -64,6 +65,20 @@ class InMemoryReservationStore(IReservationStore):
         return f"RES-{self._seq:03d}"
 
     def save(self, reservation: Reservation) -> None:
+        if reservation.status == ReservationStatus.CONFIRMED:
+            conflict = any(
+                r.reservation_id != reservation.reservation_id
+                and r.room_id == reservation.room_id
+                and r.status == ReservationStatus.CONFIRMED
+                and _dates_overlap(
+                    r.check_in, r.check_out, reservation.check_in, reservation.check_out
+                )
+                for r in self._reservations.values()
+            )
+            if conflict:
+                raise BookingConflictError(
+                    f"Room {reservation.room_id} is already booked for {reservation.check_in}..{reservation.check_out}."
+                )
         self._reservations[reservation.reservation_id] = reservation
 
     def get(self, reservation_id: str) -> Reservation | None:
@@ -117,32 +132,40 @@ class PostgresReservationStore(IReservationStore):
         return {row[0] for row in rows}
 
     def next_id(self) -> str:
-        return f"RES-{uuid.uuid4().hex[:8].upper()}"
+        self._record_query()
+        with psycopg.connect(self._dsn) as conn:
+            seq = conn.execute("SELECT nextval('reservation_id_seq')").fetchone()[0]
+        return f"RES-{seq:04d}"
 
     def save(self, reservation: Reservation) -> None:
         self._record_query()
-        with psycopg.connect(self._dsn) as conn:
-            conn.execute(
-                """
-                INSERT INTO reservations (
-                    reservation_id, room_id, check_in, check_out, guest_name, status, payment_tx_id
+        try:
+            with psycopg.connect(self._dsn) as conn:
+                conn.execute(
+                    """
+                    INSERT INTO reservations (
+                        reservation_id, room_id, check_in, check_out, guest_name, status, payment_tx_id
+                    )
+                    VALUES (%s, %s, %s::date, %s::date, %s, %s, %s)
+                    ON CONFLICT (reservation_id) DO UPDATE SET
+                        status = EXCLUDED.status,
+                        payment_tx_id = EXCLUDED.payment_tx_id
+                    """,
+                    (
+                        reservation.reservation_id,
+                        reservation.room_id,
+                        reservation.check_in,
+                        reservation.check_out,
+                        reservation.guest_name,
+                        reservation.status.value,
+                        reservation.payment_tx_id,
+                    ),
                 )
-                VALUES (%s, %s, %s::date, %s::date, %s, %s, %s)
-                ON CONFLICT (reservation_id) DO UPDATE SET
-                    status = EXCLUDED.status,
-                    payment_tx_id = EXCLUDED.payment_tx_id
-                """,
-                (
-                    reservation.reservation_id,
-                    reservation.room_id,
-                    reservation.check_in,
-                    reservation.check_out,
-                    reservation.guest_name,
-                    reservation.status.value,
-                    reservation.payment_tx_id,
-                ),
-            )
-            conn.commit()
+                conn.commit()
+        except psycopg.errors.ExclusionViolation as exc:
+            raise BookingConflictError(
+                f"Room {reservation.room_id} is already booked for {reservation.check_in}..{reservation.check_out}."
+            ) from exc
 
     def get(self, reservation_id: str) -> Reservation | None:
         self._record_query()
@@ -287,7 +310,10 @@ class BookingService(IBookingService):
                 status=ReservationStatus.CONFIRMED,
                 payment_tx_id=payment.transaction_id,
             )
-            self._store.save(reservation)
+            try:
+                self._store.save(reservation)
+            except BookingConflictError as exc:
+                return BookingResult(status="Unavailable", message=str(exc))
             self._notifier.send_confirmation(
                 Confirmation(
                     reservation_id=reservation.reservation_id,

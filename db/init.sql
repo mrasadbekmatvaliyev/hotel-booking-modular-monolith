@@ -1,4 +1,8 @@
--- Hotel Booking PostgreSQL Schema & Seed (P07)
+-- Hotel Booking PostgreSQL Schema & Seed (P07–P09)
+
+CREATE EXTENSION IF NOT EXISTS btree_gist;
+
+CREATE SEQUENCE IF NOT EXISTS reservation_id_seq START 1;
 
 CREATE TABLE IF NOT EXISTS rooms (
     room_id TEXT PRIMARY KEY,
@@ -16,7 +20,13 @@ CREATE TABLE IF NOT EXISTS reservations (
     status TEXT NOT NULL CHECK (status IN ('Confirmed', 'Cancelled')),
     payment_tx_id TEXT,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    CHECK (check_out > check_in)
+    CHECK (check_out > check_in),
+    CONSTRAINT no_overlapping_confirmed_bookings
+        EXCLUDE USING gist (
+            room_id WITH =,
+            daterange(check_in, check_out, '[)') WITH &&
+        )
+        WHERE (status = 'Confirmed')
 );
 
 CREATE INDEX IF NOT EXISTS idx_reservations_room_dates

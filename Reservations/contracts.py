@@ -15,6 +15,10 @@ class ReservationStatus(str, Enum):
     CANCELLED = "Cancelled"
 
 
+class BookingConflictError(Exception):
+    """Raised when persistence rejects an overlapping confirmed reservation."""
+
+
 def _next_day_iso(iso_date: str) -> str:
     return (date.fromisoformat(iso_date) + timedelta(days=1)).isoformat()
 

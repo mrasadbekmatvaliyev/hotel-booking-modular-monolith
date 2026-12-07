@@ -1,0 +1,52 @@
+#!/usr/bin/env python3
+"""Concurrency race tool firing simultaneous POST /reservations requests (P09)."""
+
+from __future__ import annotations
+
+import argparse
+from concurrent.futures import ThreadPoolExecutor
+import threading
+import requests
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Fire simultaneous booking requests")
+    parser.add_argument(
+        "--urls",
+        default="http://localhost:5080,http://localhost:5081",
+        help="Comma-separated base URLs for concurrent requests",
+    )
+    parser.add_argument("--room-id", default="R7")
+    parser.add_argument("--check-in", default="2026-12-31")
+    parser.add_argument("--check-out", default="2027-01-01")
+    args = parser.parse_args()
+
+    urls = [u.strip().rstrip("/") for u in args.urls.split(",") if u.strip()]
+    barrier = threading.Barrier(len(urls))
+
+    def fire(idx: int) -> tuple[str, int, str]:
+        base = urls[idx]
+        barrier.wait()
+        resp = requests.post(
+            f"{base}/reservations",
+            json={
+                "roomId": args.room_id,
+                "checkIn": args.check_in,
+                "checkOut": args.check_out,
+                "guestName": f"RaceGuest-{idx + 1}",
+                "guestCount": 1,
+            },
+            timeout=10,
+        )
+        return base, resp.status_code, resp.text.strip()
+
+    with ThreadPoolExecutor(max_workers=len(urls)) as pool:
+        results = list(pool.map(fire, range(len(urls))))
+
+    for base, status, body in results:
+        print(f"{base} -> HTTP {status} | {body}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
