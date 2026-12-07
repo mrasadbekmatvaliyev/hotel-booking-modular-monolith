@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import atexit
 from concurrent.futures import ThreadPoolExecutor
 import os
 from pathlib import Path
@@ -13,7 +14,13 @@ import redis
 
 from Api.app import create_app
 from Api.cache import AvailabilityCache, StatsTracker
-from Notifications.internal import EmailNotificationSender, SmsNotificationSender
+from Notifications.contracts import INotificationSender, INotificationStatsProvider
+from Notifications.internal import (
+    EmailNotificationSender,
+    QueuedNotificationSender,
+    SlowSender,
+    SmsNotificationSender,
+)
 from Payments.internal import SimulatedPaymentGateway
 from Reservations.contracts import BookingResult, IBookingService, IReservationStore
 from Reservations.internal import (
@@ -117,6 +124,9 @@ def create_web_app(
     dsn: str | None = None,
     redis_url: str | None = None,
     invalidate_on_write: bool = True,
+    async_notifications: bool = True,
+    email_delay_seconds: float | None = None,
+    queue_max_size: int | None = None,
 ):
     resolved_dsn = dsn if dsn is not None else os.environ.get("DATABASE_URL", DEFAULT_DSN)
     resolved_redis = (
@@ -124,11 +134,52 @@ def create_web_app(
         if redis_url is not None
         else os.environ.get("REDIS_URL", DEFAULT_REDIS_URL)
     )
+    delay = (
+        email_delay_seconds
+        if email_delay_seconds is not None
+        else float(os.environ.get("HOTEL_EMAIL_SECONDS", "0"))
+    )
+    q_size = (
+        queue_max_size
+        if queue_max_size is not None
+        else int(os.environ.get("HOTEL_NOTIFICATION_QUEUE_SIZE", "64"))
+    )
+
     stats = StatsTracker()
-    service, _, _ = build_booking_service(
-        use_sms=False,
-        dsn=resolved_dsn or None,
-        stats=stats,
+    on_query = stats.inc_db_query
+    rooms: IRoomCatalog = (
+        PostgresRoomCatalog(resolved_dsn, on_query=on_query)
+        if resolved_dsn
+        else InMemoryRoomCatalog()
+    )
+    store: IReservationStore = (
+        PostgresReservationStore(resolved_dsn, on_query=on_query)
+        if resolved_dsn
+        else InMemoryReservationStore()
+    )
+    payments = SimulatedPaymentGateway()
+    base_sender: INotificationSender = (
+        SlowSender(delay_seconds=delay, inner=EmailNotificationSender())
+        if delay > 0
+        else EmailNotificationSender()
+    )
+
+    notifier: INotificationSender
+    notif_stats: INotificationStatsProvider | None = None
+    queued_sender: QueuedNotificationSender | None = None
+    if async_notifications:
+        queued_sender = QueuedNotificationSender(delegate=base_sender, max_queue_size=q_size)
+        notifier = queued_sender
+        notif_stats = queued_sender
+        atexit.register(queued_sender.shutdown)
+    else:
+        notifier = base_sender
+
+    service = BookingService(
+        room_catalog=rooms,
+        store=store,
+        payment_gateway=payments,
+        notifier=notifier,
     )
     redis_client = redis.Redis.from_url(resolved_redis, decode_responses=True) if resolved_redis else None
     cache = AvailabilityCache(
@@ -136,12 +187,15 @@ def create_web_app(
         ttl_seconds=30,
         invalidate_on_write=invalidate_on_write,
     )
-    return create_app(
+    app = create_app(
         booking_service=service,
         openapi_path=Path(__file__).resolve().parent / "docs" / "openapi.yaml",
         cache=cache,
         stats=stats,
+        notification_stats=notif_stats,
     )
+    app.extensions["notification_sender"] = queued_sender or base_sender
+    return app
 
 
 def main() -> int:

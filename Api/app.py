@@ -7,6 +7,7 @@ from pathlib import Path
 from flask import Flask, Response, jsonify, request
 
 from Api.cache import AvailabilityCache, StatsTracker
+from Notifications.contracts import INotificationStatsProvider, NotificationStats
 from Reservations.contracts import IBookingService
 
 
@@ -26,6 +27,7 @@ def create_app(
     openapi_path: Path | None = None,
     cache: AvailabilityCache | None = None,
     stats: StatsTracker | None = None,
+    notification_stats: INotificationStatsProvider | None = None,
 ) -> Flask:
     """Create the Flask application backed only by module contracts."""
     app = Flask(__name__)
@@ -39,7 +41,17 @@ def create_app(
 
     @app.get("/stats")
     def get_stats() -> tuple[Response, int]:
-        return jsonify(metrics.snapshot(cache_version=availability_cache.get_version())), 200
+        payload = metrics.snapshot(cache_version=availability_cache.get_version())
+        n_stats = notification_stats.stats() if notification_stats is not None else NotificationStats()
+        payload.update(
+            {
+                "notificationsAccepted": n_stats.accepted,
+                "notificationsRejected": n_stats.rejected,
+                "notificationsCompleted": n_stats.completed,
+                "notificationsQueued": n_stats.queued,
+            }
+        )
+        return jsonify(payload), 200
 
     @app.get("/rooms/available")
     def search_available_rooms() -> tuple[Response, int]:

@@ -141,26 +141,37 @@ class PostgresReservationStore(IReservationStore):
         self._record_query()
         try:
             with psycopg.connect(self._dsn) as conn:
-                conn.execute(
-                    """
-                    INSERT INTO reservations (
-                        reservation_id, room_id, check_in, check_out, guest_name, status, payment_tx_id
+                if reservation.status == ReservationStatus.CANCELLED:
+                    conn.execute(
+                        """
+                        UPDATE reservations
+                        SET status = %s, payment_tx_id = %s
+                        WHERE reservation_id = %s
+                        """,
+                        (
+                            reservation.status.value,
+                            reservation.payment_tx_id,
+                            reservation.reservation_id,
+                        ),
                     )
-                    VALUES (%s, %s, %s::date, %s::date, %s, %s, %s)
-                    ON CONFLICT (reservation_id) DO UPDATE SET
-                        status = EXCLUDED.status,
-                        payment_tx_id = EXCLUDED.payment_tx_id
-                    """,
-                    (
-                        reservation.reservation_id,
-                        reservation.room_id,
-                        reservation.check_in,
-                        reservation.check_out,
-                        reservation.guest_name,
-                        reservation.status.value,
-                        reservation.payment_tx_id,
-                    ),
-                )
+                else:
+                    conn.execute(
+                        """
+                        INSERT INTO reservations (
+                            reservation_id, room_id, check_in, check_out, guest_name, status, payment_tx_id
+                        )
+                        VALUES (%s, %s, %s::date, %s::date, %s, %s, %s)
+                        """,
+                        (
+                            reservation.reservation_id,
+                            reservation.room_id,
+                            reservation.check_in,
+                            reservation.check_out,
+                            reservation.guest_name,
+                            reservation.status.value,
+                            reservation.payment_tx_id,
+                        ),
+                    )
                 conn.commit()
         except psycopg.errors.ExclusionViolation as exc:
             raise BookingConflictError(
